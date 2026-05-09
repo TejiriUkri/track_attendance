@@ -1,0 +1,12 @@
+{
+    "require": {
+        "libern/qr-code-reader": "^1.0",
+        "phpmailer/phpmailer": "^6.10",
+        "twilio/sdk": "^6.41",
+        "tecnickcom/tcpdf": "^6.4"
+    },
+
+     "require": {
+        "phpmailer/phpmailer": "^6.7"
+    }
+}

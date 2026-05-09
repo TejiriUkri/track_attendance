@@ -1,0 +1,150 @@
+<?php
+ob_start();
+
+session_start();
+
+defined("DS") ? null : define("DS", DIRECTORY_SEPARATOR); 
+
+
+
+defined("TEMPLATE_FRONT") ? null : define("TEMPLATE_FRONT", __DIR__ . DS . "templates/front"); 
+
+defined("TEMPLATE_BACK") ? null : define("TEMPLATE_BACK", __DIR__ . DS . "templates/back");
+
+defined("UPLOAD_DIRECTORY") ? null : define("UPLOAD_DIRECTORY", __DIR__ . DS . "upload");
+
+
+// foreach($db as $key => $value){
+    
+//     define(strtoupper($key),$value);
+// }
+
+// $db['db_host'] = "127.0.0.1";
+// $db['db_user'] = "attendan_TrackHR";
+// $db['db_pass'] = "C1GDoD4oi(%q";
+// $db['db_name'] = "attendan_office_attendance";
+
+
+
+// $connection = mysqli_connect(DB_HOST,DB_USER,DB_PASS,DB_NAME); 
+
+
+// Database credentials
+
+class Database {
+    private $host = '127.0.0.1';
+    private $db   = 'attendan_office_attendance';
+    private $user = 'attendan_TrackHR';
+    private $pass = 'C1GDoD4oi(%q';
+    private $charset = 'utf8mb4';
+
+    private $pdo;
+    private $error;
+
+    public function __construct() {
+        $dsn = "mysql:host={$this->host};dbname={$this->db};charset={$this->charset}";
+        $options = [
+            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES   => false,
+        ];
+
+        try {
+            $this->pdo = new PDO($dsn, $this->user, $this->pass, $options);
+        } catch (PDOException $e) {
+            $this->error = $e->getMessage();
+            error_log("❌ Database Connection Error: " . $this->error);
+            die("Database connection failed");
+        }
+    }
+
+    // 🧰 Helper: Reconnect if needed
+    private function ensureConnection() {
+        if ($this->pdo === null) {
+            $this->connect();
+        } else {
+            try {
+                $this->pdo->query('SELECT 1'); // ping MySQL
+            } catch (PDOException $e) {
+                if (stripos($e->getMessage(), 'server has gone away') !== false ||
+                    stripos($e->getMessage(), 'lost connection') !== false) {
+                    $this->reconnect();
+                } else {
+                    throw $e;
+                }
+            }
+        }
+    }
+
+    // ♻️ Reconnect logic
+    private function reconnect() {
+        static $attempts = 0;
+        if ($attempts >= $this->maxReconnects) {
+            die("❌ Database reconnect failed after {$this->maxReconnects} attempts.");
+        }
+        $attempts++;
+        if ($this->debug) {
+            error_log("🔄 Attempting PDO reconnect (#$attempts)...");
+        }
+        $this->dbh = null;
+        $this->connect();
+    }
+
+    // 📌 Prepare statement with query
+    public function query($query) {
+        $this->ensureConnection();
+        $this->stmt = $this->pdo->prepare($query);
+    }
+
+    // 📝 Bind values safely
+    public function bind($param, $value, $type = null) {
+        if (is_null($type)) {
+            switch (true) {
+                case is_int($value):  $type = PDO::PARAM_INT; break;
+                case is_bool($value): $type = PDO::PARAM_BOOL; break;
+                case is_null($value): $type = PDO::PARAM_NULL; break;
+                default:              $type = PDO::PARAM_STR;
+            }
+        }
+        $this->stmt->bindValue($param, $value, $type);
+    }
+
+    // ▶ Execute statement
+    public function execute() {
+        $this->ensureConnection();
+        return $this->stmt->execute();
+    }
+
+    // 📊 Fetch all results
+    public function resultset() {
+        $this->execute();
+        return $this->stmt->fetchAll();
+    }
+
+    // 📌 Fetch single result
+    public function single() {
+        $this->execute();
+        return $this->stmt->fetch();
+    }
+
+    // 🔢 Row count after execute
+    public function rowCount() {
+        return $this->stmt->rowCount();
+    }
+
+    // 🆔 Last inserted ID
+    public function lastInsertId() {
+        return $this->pdo->lastInsertId();
+    }
+
+    
+        // 🔹 Expose the PDO instance for queries
+    public function getConnection() {
+        return $this->pdo;
+    }
+    
+}
+
+
+
+require_once("Function.php");
