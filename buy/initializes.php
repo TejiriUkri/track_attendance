@@ -35,6 +35,12 @@
 
   if($result){
 $_SESSION['id'] = $id;
+//
+  
+$email = $_SESSION['email'];
+// check if customer is alreadly in our database 
+$count = $customer->customer_count($email);
+if($count >= 1){
 
 $getcust = $customer->Getcustomer($email);
   foreach ($getcust as $c){
@@ -46,20 +52,15 @@ $getcust = $customer->Getcustomer($email);
     $reference = $initialize_data->data->reference;    
 }
   
-
-  $_SESSION['subcriber_id'] = $subcriber_id;       
-  $_SESSION['amount'] = $amount;
-  $_SESSION['subcriber'] = $subcriber;
-  $_SESSION['customer_email'] = $email;
-  $_SESSION['subcriber_plan'] = $subcriber_plan;
-  $_SESSION['access_code'] = $initialize_data->data->access_code;
-  $_SESSION['reference'] = $initialize_data->data->reference;      
-
-
-// check if customer is alreadly in our database 
-$count = $customer->customer_count($email);
-if($count >= 1){
-
+      
+$_SESSION['subcriber_id'] = $subcriber_id;       
+$_SESSION['amount'] = $amount;
+$_SESSION['subcriber'] = $subcriber;
+$_SESSION['customer_email'] = $email;
+$_SESSION['subcriber_plan'] = $subcriber_plan;
+$_SESSION['access_code'] = $initialize_data->data->access_code;
+$_SESSION['reference'] = $initialize_data->data->reference;      
+    
 if($subcriber_plan == 'monthly'){    
 $time = strtotime($time);
 $currentTime = strtotime("now"); // Assuming you have a target date

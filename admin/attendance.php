@@ -83,13 +83,13 @@ $result = $customer->Getattendance($companyName, $limit);
                             <tbody id="output">
                                 <?php foreach ($result as $row): ?>
                                     <?php
-                                    $ID = ucwords($row['ID']);
-                                    $fullname = ucwords($row['fullname']);
+                                    $ID = ucwords($row['id']);
+                                    $fullname = ucwords($row['firstname'] .' '. $row['lastname']);
                                     $department = ucwords($row['department']);
                                     $time_clock_in = $row['time_clock_in'];
                                     $time_clock_out = $row['time_clock_out'];
-                                    $status_day = ucwords($row['status_day']);
-                                    $status_date = $row['status_date'];
+                                    $status_day = date('l', strtotime($row['log_date']));
+                                    $status_date = date('M j', strtotime($row['log_date']));
                                     $encoded_id = base64_encode($ID);
                                     ?>
                                     <tr>

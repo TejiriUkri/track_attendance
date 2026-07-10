@@ -29,25 +29,68 @@ if (isset($_GET['trxref'])){?>
     <div class="main-wrapper error-wrapper">
         <div class="error-box">
 
-            <?php 
-
+<?php 
             $customer = new Customer();
             $transaction = new Transaction();
+              if (isset($_GET['tranx'])) {
+                
+      // 1. Gather all variables from the session
+                $companyName = $_SESSION['company'];
+                $reference = $_SESSION['reference'] ?? null;
+                $subcriber_id = $_SESSION['subcriber_id'] ?? null;
+                $access_code = $_SESSION['access_code'] ?? null;
+                $currentTimeStamp = date('Y-m-d H:i:s', time());
+                $amount = $_SESSION['amount'] ?? 0;
+                $subcriber = $_SESSION['subcriber'] ?? 'New Member';
+                $customer_email = $_SESSION['email'] ?? null;
+                $subcriber_plan = $_SESSION['plan_type'] ?? null;
+                $sub_plan  = $_SESSION['sub_plan'];
+                $_SESSION['currentTimeStamp'] = date('F d, Y', time());   
+   
 
+            // 👉 NEW CUSTOMER: Match all array keys expected by addCustomer()
+        $customerData = [
+            'subcriber' => $companyName,
+            'subcriber_email' => $customer_email,
+            'access_code' => $access_code,
+            'reference' => $reference,
+            'amount' => $amount,
+            'plan' => $subcriber_plan,
+            'setup' => '1',
+            'start' => '8:00:00',
+            'close' => '17:00:00',
+            'updated_at' => $currentTimeStamp,     
+            'sub_plan' => $sub_plan
+        ];
+
+      //        Add Customer to Database ONLY after successful mail delivery
+        $customer->addCustomer($customerData); 
+                
+      $alert = $_SESSION['alert'];             
+        echo '<h3><i class="fa fa-success"></i> Mail sent successfully! Set up your Admin Profile... </h3>
+        <p><small><a href="download_transaction.php">CLICK HERE</a></small> To Download Transaction.</p>
+                      <small><a href="../login">Return to login</a></small>';
+            
+                    exit;
+                                              
+            }
+    
+    
             if (isset($_GET['trxref'])) {
 
-
-                $reference = $_SESSION['reference'];
-                $subcriber_id = $_SESSION['subcriber_id'];
-                $access_code = $_SESSION['access_code'];
-                $currentTimeStamp = date('Y-m-d h:i:s a', time());
-                $amount = $_SESSION['amount'];
-                $subcriber = $_SESSION['subcriber'];
-                $customer_email = $_SESSION['customer_email'];
-                $subcriber_plan = $_SESSION['plan_type'];
+                // 1. Gather all variables from the session
+                $reference = $_SESSION['reference'] ?? null;
+                $subcriber_id = $_SESSION['subcriber_id'] ?? null;
+                $access_code = $_SESSION['access_code'] ?? null;
+                $currentTimeStamp = date('Y-m-d H:i:s', time());
+                $amount = $_SESSION['amount'] ?? 0;
+                $subcriber = $_SESSION['subcriber'] ?? 'New Member';
+                $customer_email = $_SESSION['customer_email'] ?? null;
+                $subcriber_plan = $_SESSION['plan_type'] ?? null;
+                $sub_plan  = $_SESSION['sub_plan'];
                 $_SESSION['currentTimeStamp'] = date('F d, Y', time());    
-                $transactionData = [
 
+                $transactionData = [
                     'id' => $subcriber_id,
                     'subcriber' => $subcriber,
                     'subcriber_email' => $customer_email,
@@ -55,24 +98,53 @@ if (isset($_GET['trxref'])){?>
                     'reference' => $reference,
                     'amount' => $amount,
                     'plan' => $subcriber_plan
+                ];
 
-                    ];
+                    // 2. THE TRANSACTION UPSERT LOGIC
+                    if ($transaction->confirm_transaction($subcriber_id) >= 1) {
+                        // 👉 TRANSACTION EXISTS: Update it
+                        $transaction->updatetransaction($transactionData);
 
-              if ($transaction->confirm_transaction($subcriber_id) == 0) {
-                $transaction->addtransaction($transactionData);
-                }      
-            $customer->subcription($subcriber_id,$access_code,$reference,$amount,$subcriber_plan,$currentTimeStamp); 
+                    } else {
+                        // 👉 NEW TRANSACTION: Insert it
+//                        $transaction->addtransaction($transactionData);
+                    }     
 
+                // 3. THE UPSERT LOGIC: Check if customer exists in the database
+                if ($customer->customer_count($customer_email) >= 1) {
+                    $update_acct = base64_decode($_GET['trxref']);    
+                        if($update_acct == 'UPDATED ACCOUNT'){
+                         echo '<h3><i class="fa fa-success"></i> Update Subscription...</h3>
+                      <small><a href="upgrade_sub?mx=' . $customer_email . '">Update</a></small>';
+                        echo $subcriber_plan;
+                        exit;
+                        }
+                    // 👉 CUSTOMER EXISTS: Run your update subscription method
+                    $customer->subcription($subcriber_id, $access_code, $reference, $amount, $subcriber_plan, $currentTimeStamp, $sub_plan); 
+                    echo '<h3><i class="fa fa-success"></i> Your Subscription Has Been Updated!</h3>
+                      <p><small><a href="download_transaction.php">CLICK HERE</a></small> To Download Transaction.</p>
+                      <small><a href="../login">Return to login</a></small>';
 
-            }else{
+                
+                } else {
+                        // 👉 NEW CUSTOMER: Match all array keys expected by addCustomer()
+       
+//                        $customer->addCustomer($customerData); 
+                      echo '<h3><i class="fa fa-success"></i> Create Customer Profile...</h3>
+                      <small><a href="../setup.php?trxref=' . $reference . '&trxacc=' . $access_code . '&cid=' . $subcriber_id . '&amt=' . $amount . '&pln=' . $subcriber_plan . '">Now Setup Admin Account...</a></small>';
+                    exit;
+                    }        
+           
+            } else {
                 header("Location: index.php");
+                exit;
             }
-            // $query = http_build_query($transactionData);
+                // $query = http_build_query($transactionData);
+
             ?>
-            <h3><i class="fa fa-success"></i> Your Subscription Has Been Updated!</h3>
-            <p><small><a href="download_transaction.php">CLICK HERE</a></small> To Download Transaction.
-            </p>
-            <small><a href="../login">Return to login</a></small>
+    
+    
+
 
             <!-- <a href="logout" class="btn btn-primary go-home">Go to Login Page</a> -->
         </div>
@@ -146,7 +218,7 @@ if (isset($_GET['trxref'])){?>
 
 <?php if (isset($_GET['acct'])){?>
 <?php $acct = base64_decode($_GET['acct']); ?>
-<!DOCTYPE html>
+<!-- <!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -162,34 +234,34 @@ if (isset($_GET['trxref'])){?>
         <script src="assets/js/html5shiv.min.js"></script>
         <script src="assets/js/respond.min.js"></script>
     <![endif]-->
-</head>
+<!-- </head> -->
 
-<body>
-    <div class="main-wrapper error-wrapper">
+<!-- <body> -->
+    <!-- <div class="main-wrapper error-wrapper">
         <div class="error-box">
- 
-    <?php if($acct == 'SETUP ACCOUNT'){ ?> 
-     <h3><i class="fa fa-success"></i> YOU'VE NOT YET CREATED AN ACCOUNT WITH US</h3>
+  -->
+    <?php #if($acct == 'SETUP ACCOUNT'){ ?> 
+     <!-- <h3><i class="fa fa-success"></i> YOU'VE NOT YET CREATED AN ACCOUNT WITH US</h3> -->
         <?php 
-                $reference = base64_encode($_SESSION['reference']); 
-                $access_code = base64_encode($_SESSION['access_code']);
-                $subcriber_id = base64_encode($_SESSION['id']);
-                $amount = base64_encode($_SESSION['amount']);
-                $plan = base64_encode($_SESSION['plan_type']);   
+                // $reference = base64_encode($_SESSION['reference']); 
+                // $access_code = base64_encode($_SESSION['access_code']);
+                // $subcriber_id = base64_encode($_SESSION['subcriber_id']);
+                // $amount = base64_encode($_SESSION['amount']);
+                // $plan = base64_encode($_SESSION['plan_type']);   
         ?>
-<small><a href="../setup.php?trxref=<?php echo $reference; ?>&trxacc=<?php echo $access_code; ?>&cid=<?php echo $subcriber_id; ?>&amt=<?php echo $amount; ?>&pln=<?php echo $plan; ?>">SETUP NOW</a></small> 
+<!-- <small><a href="../setup.php?trxref=<?php #echo $reference; ?>&trxacc=<?php #echo $access_code; ?>&cid=<?php #echo $subcriber_id; ?>&amt=<?php #echo $amount; ?>&pln=<?php #echo $plan; ?>">SETUP NOW</a></small>  -->
 
     <?php } ?>
      
             <!-- <p><small><a href="download_transaction.php">CLICK HERE</a></small> To Download Transaction.</p> -->
             <!-- <a href="logout" class="btn btn-primary go-home">Go to Login Page</a> -->
-        </div>
+        <!-- </div>
     </div>
     <script src="assets/js/jquery-3.2.1.min.js"></script>
     <script src="assets/js/popper.min.js"></script>
     <script src="assets/js/bootstrap.min.js"></script>
 </body>
 
-</html>
+</html> -->
 
-<?php } ?>  
+<?php #} ?>  

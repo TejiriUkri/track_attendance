@@ -2,6 +2,10 @@
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
+date_default_timezone_set("Africa/Lagos");
+
+
+
 // Include configuration and required files
 require_once("./resources/Config.php");
 // require_once("config/db.php");
@@ -12,44 +16,57 @@ require_once("models/User.php");
 $user = new User();
 $customer = new Customer();
 
-// Check for token
-if(!isset($_GET['token'])){
+$db = new Database();
+$pdo = $db->getConnection();
+
+// 🚀 1. GET THE TOKEN FROM THE URL
+$url_token = isset($_GET['token']) ? $_GET['token'] : '';
+
+if (!empty($url_token)) {
+
+// 🚀 2. FETCH THE CREATION TIME FROM THE DATABASE
+// Replace this with your actual database query logic to grab the token data
+$token_info = $user->getTokenDetails($url_token); 
+
+if ($token_info) {
+    // Let's assume your database column name is 'created_at' or 'token_date'
+    $mail = $token_info['email'];
+    $date = $token_info['created_at']; 
+} else {
+    // If the token doesn't even exist in the DB, drop them to 404 immediately
     redirect("error-404");
+    exit();
 }
 
-$token = $_GET['token'];
-$getToken = $user->getToken($token);
-$mail = '';
-$date = '';
+if (!$token_info || $token_info['is_used'] == 1) {
+    redirect("error-link-expired"); 
+    exit();
+}
+
+// if($user->countEmail($url_token) < 0){
+    // header("Location: error-404");
+    // exit();
+// }
 
 
-foreach ($getToken as $e) {
-if (isset($e)) {
-    $mail = $e['email'];
-    $date = $e['date'];
-} else {
-    $mail = ""; // or handle error
-    $date = "";
+}else {
+    // No token provided in the URL string
+    header("Location: error-404.php");
+    exit();
+}
 
+//// Ensure $date actually has the database timestamp string, otherwise fallback to now
+$token_time = isset($today) ? strtotime($today) : time(); 
+
+// 15 mins expiration threshold (900 seconds)
+$expiry_time = $token_time + 900; 
+
+// If the current time is past the expiry time, kill the link
+if (time() > $expiry_time) {
+    redirect("error-404");
+    exit(); // Always call exit() after a redirect header to stop script execution!
 }
     
-}
-
-if ($user->countEmail($token) < 0) {
-    header("Location: error-404");
-}
-
-
-date_default_timezone_set("Africa/Lagos");
-$today = date("Y-m-d H:i:s");
-$expiry = strtotime($date) + 3600;
-
-if (strtotime($today) > $expiry) {
-    redirect("error-404");
-}
-
-
-
 // Handle form submission
 $msg = "";
 if (isset($_POST['Register'])) {
@@ -70,9 +87,21 @@ if (isset($_POST['Register'])) {
         'role' => $role
     ];
 
-    $user->Addamin($addUser);
-    $customer->UpdateadminCustomer($companyName, $company_sector, $mail);
-    redirect("login");
+    $new_user_id = $user->Addamin($addUser);
+
+    if ($new_user_id) {  
+    // 3. Pass the newly captured ID directly into Addcompanies
+    if ($user->Addcompanies($new_user_id, $companyName)) {
+         $customer->UpdateadminCustomer($companyName, $company_sector, $mail);
+         $user->markTokenAsUsed($url_token);
+         redirect("login");
+    } else {
+        echo "User created, but failed to link the company.";
+    }
+} else {
+    echo "Failed to register user.";
+}
+
 }
 ?>
 
@@ -128,6 +157,7 @@ if (isset($_POST['Register'])) {
                                 <option value="Healthcare">Healthcare</option>
                                 <option value="Hotel/Housing Sector">Hotel/Housing Sector</option>
                                 <option value="Manufacturing">Manufacturing</option>
+                                <option value="Education">Education</option>
                                 <option value="Oil & Gas">Oil & Gas</option>
                                 <option value="Transportation">Transportation</option>
                                 <option value="Others">Others</option>

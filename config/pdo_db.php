@@ -24,11 +24,15 @@ defined("UPLOAD_DIRECTORY") ? null : define("UPLOAD_DIRECTORY", __DIR__ . DS . "
 // }
 
 class Database {
-    private $host   = "127.0.0.1";
-    private $user   = "attendan_TrackHR";
-    private $pass   = "C1GDoD4oi(%q";
+    private $host   = "localhost";
+    private $user   = "root";
+    private $pass   = "";
     private $dbname = "attendan_office_attendance";
 
+//    attendan_TrackHR
+//    C1GDoD4oi(%q
+//    127.0.0.1
+    
     private $dbh;   // PDO connection handle
     private $stmt;  // PDO statement handle
     private $error; // Last error message

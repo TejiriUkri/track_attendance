@@ -46,4 +46,30 @@ class Transaction{
   }
  
 
+public function updatetransaction($data) {
+    // prepare Query - We use the reference to locate the transaction record
+    $this->db->query('UPDATE transaction 
+                      SET id = :id, 
+                          subcriber = :subcriber, 
+                          access_code = :access_code, 
+                          amount = :amount, 
+                          plan = :plan 
+                      WHERE reference = :reference');
+
+    // Bind Values
+    $this->db->bind(':id', $data['id']);	
+    $this->db->bind(':subcriber', $data['subcriber']);	
+    $this->db->bind(':access_code', $data['access_code']);	
+    $this->db->bind(':reference', $data['reference']); // Used in the WHERE clause	
+    $this->db->bind(':amount', $data['amount']);	
+    $this->db->bind(':plan', $data['plan']);	
+
+    // Execute
+    if ($this->db->execute()) {
+        return true;
+    } else {
+        return false;
+    }	
+}    
+    
 }

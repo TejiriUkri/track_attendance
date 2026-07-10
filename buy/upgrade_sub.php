@@ -13,20 +13,22 @@ $customer = new Customer();
 $subcriber_plan = "";
 
 
-// Determine plan amount
-if($plan == 'monthly') {
-    $amount = 2400; // Paystack expects amount in kobo (₦8,000 * 100)
-    $amount = $amount. '00';
+// 2. Set Amount (Paystack expects amount in KOBO)
+if ($plan == 'basic') {
+    $amount = (int)407523;
+    $plan = "monthly";
+    $_SESSION['plan_type'] = $plan;
+    $sub_plan = "basic";
+} elseif ($plan == 'monthly') {
+    $amount = (int)679205;
+    $sub_plan = "premium";
+} elseif ($plan == 'annually') {
+    $amount = (int)3432750;
+    $sub_plan = "premium";
 
-    $interval = 'monthly';
-} 
-if($plan == 'annually') {
-    $amount = 19500; // ₦96,000 * 100
-    $amount = $amount. '00';
-
-    $interval = 'annually';
-} 
-
+} else {
+    die("Invalid plan selected.");
+}
 
 // Step 1: Create plan on Paystack
 $curl = curl_init();
@@ -69,7 +71,7 @@ $fields = [
     'email' => $email,
     'amount' => $amount,
     'plan' => $plan_code,
-    'callback_url' => 'https://attendanthr.net.ng/buy/message.php' // Change this to your callback URL
+    'callback_url' => 'http://localhost/track_attendance/buy/message.php' // Change this to your callback URL
 ];
 
 $fields_string = http_build_query($fields);
@@ -108,6 +110,9 @@ if (!$tranx['status']) {
 $access_code = $tranx['data']['access_code'];
 $reference = $tranx['data']['reference'];    
 
+$_SESSION['access_code'] = $access_code;
+$_SESSION['reference'] = $reference;
+session_write_close();
 
 // Step 3: Redirect to Paystack payment page
 header('Location: ' . $tranx['data']['authorization_url']);

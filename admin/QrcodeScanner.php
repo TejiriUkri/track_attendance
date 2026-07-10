@@ -7,6 +7,15 @@ require_once('../models/User.php');
 
 $user = new User;
 $customer = new Customer;
+// Fetch the user's current plan level from the database
+$db = new Database();
+$pdo = $db->getConnection();
+
+$stmt = $pdo->prepare("SELECT sub_plan FROM customer WHERE subcriber_email = ?");
+$stmt->execute([$_SESSION['email']]);
+$user = $stmt->fetch();
+$current_plan = $user ? $user['sub_plan'] : 'basic'; // 'free', 'basic', or 'premium'
+
 
 if(isset($_SESSION['companyName'])){
 
@@ -26,7 +35,6 @@ if(isset($_SESSION['companyName'])){
 
 </head>
 <body>
-<p><a href="">Facial Recognition</a></p>
 
 <div style="margin-left: 20%; margin-top:7%; width: 50%;">
 
@@ -110,7 +118,9 @@ echo  $gt .' : ';
 ?></div>
     
     
-<div style="float: right; margin-top: -25px; padding-right: 80px;"><a href="logout">Logout</a></div>
+<!-- <div style="float: right; margin-top: -25px; padding-right: 80px;"><a href="logout">Logout</a></div> -->
+<p id="facial-recognition-nav"><a style="float: right; margin-top: -25px; padding-right: 80px; color: #fff;" href="face/index.php">Facial Recognition</a></p>
+
 <div class="row">
   <div class="col">
     <div class="scan-mobile" id="reader"></div>
@@ -148,6 +158,18 @@ function playAudio() {
 
 </div>
 <script type="text/javascript">
+// Pass the plan string cleanly from PHP to JavaScript
+const currentPlan = "<?php echo $current_plan; ?>";
+
+document.getElementById('facial-recognition-nav').addEventListener('click', function(e) {
+    if (currentPlan !== 'premium') {
+        e.preventDefault(); // Stop navigation/toggle
+        
+        alert("🔒 Premium Feature: Please upgrade from your " + currentPlan.toUpperCase() + " plan to Premium to use Facial Recognition!");
+        Optional: window.location.href = 'upgrade.php';
+    }
+});
+
 function onScanSuccess(qrCodeMessage) {
     document.getElementById("result").value = qrCodeMessage;
     showHint(qrCodeMessage);

@@ -43,6 +43,22 @@ public function Addamin($datas){
 
     // Execute
     if ($this->db->execute()) {
+        return $this->db->lastInsertId();
+    } else {
+        return false;
+    }
+}
+
+
+public function Addcompanies($new_user_id, $company_name){
+    // prepare Query
+    $this->db->query('INSERT INTO companies(user_id, company_name) VALUES (:user_id, :company_name)');
+        // Bind Values
+    $this->db->bind(':user_id', $new_user_id);	
+    $this->db->bind(':company_name', $company_name);
+   
+    // Execute
+    if ($this->db->execute()) {
         return true;
     } else {
         return false;
@@ -120,7 +136,15 @@ if($this->db->execute()){
 	}	
 }
 
-
+public function markTokenAsUsed($token) {
+    $sql = "UPDATE create_password SET is_used = 1 WHERE token = :token";
+    
+    $this->db->query($sql);
+    $this->db->bind(':token', $token);
+    
+    return $this->db->execute();
+}
+    
 public function getToken($token){
 
 
@@ -130,6 +154,16 @@ public function getToken($token){
 	$result = $this->db->resultset();	
 	return $result;	
 }
+    
+public function getTokenDetails($token) {
+        // Query to find the token record
+        $sql = "SELECT email, is_used, token, created_at FROM create_password WHERE token = :token LIMIT 1";    
+        $this->db->query($sql);
+        $this->db->bind(':token', $token);
+        
+        // Return the single row as an associative array
+        return $this->db->single(); 
+    }    
 
 public function storedPassword($email){
 

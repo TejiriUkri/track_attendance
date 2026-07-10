@@ -30,10 +30,10 @@ if($this->db->execute()){
 
 	public function addCustomer($data){
 	 // prepare Query	
-		$this->db->query('INSERT INTO customer (id,subcriber,subcriber_email,access_code,reference,amount,plan,setup_already,start,close) VALUES(:id,:subcriber,:subcriber_email,:access_code,:reference,:amount,:plan,:setup_already,:start,:close)');
+		$this->db->query('INSERT INTO customer (subcriber,subcriber_email,access_code,reference,amount,plan,setup_already,start,close) VALUES(:subcriber,:subcriber_email,:access_code,:reference,:amount,:plan,:setup_already,:start,:close)');
 
 		// Bind Values
-	$this->db->bind(':id',$data['id']);	
+//	$this->db->bind(':id',$data['id']);	
 	$this->db->bind(':subcriber',$data['subcriber']);	
 	$this->db->bind(':subcriber_email',$data['subcriber_email']);	
 	$this->db->bind(':access_code',$data['access_code']);	
@@ -46,7 +46,6 @@ if($this->db->execute()){
 		
 
 // Execute	
-
 if ($this->db->execute()) {
 		return true;
 	}else{
@@ -106,7 +105,7 @@ if($this->db->execute()){
 
 		$this->db->query('SELECT * FROM customer WHERE subcriber_email = :email');
 		$this->db->bind(':email',$email);	
-
+        $this->db->execute();
 		$result = $this->db->rowCount();
 
 		return $result;		
@@ -119,7 +118,7 @@ if($this->db->execute()){
 		$this->db->query('SELECT * FROM customer WHERE subcriber = :subcriber AND subcriber_email = :email');
 		$this->db->bind(':subcriber', $subcriber);	
 		$this->db->bind(':email',$email);	
-
+        $this->db->execute();
 		$result = $this->db->rowCount();
 
 		return $result;		
@@ -140,9 +139,12 @@ if($this->db->execute()){
 
 	public function Countattendance($companyName){
 
+	$this->db->query('SELECT a.id 
+					FROM attendance a
+					INNER JOIN users u ON a.userid = u.ID
+					WHERE u.companyName = :companyName');
 
-		$this->db->query('SELECT * FROM attendance WHERE companyName = :companyName ');
-		$this->db->bind(':companyName',$companyName);	
+	$this->db->bind(':companyName', $companyName);	
 
 		$result = $this->db->rowCount();
 
@@ -152,15 +154,30 @@ if($this->db->execute()){
 
 	public function Getattendance($companyName,$limit){
 
-
-		$this->db->query('SELECT * FROM attendance WHERE companyName = :companyName ORDER BY status_date DESC LIMIT ' . $limit);
-		$this->db->bind(':companyName',$companyName);	
-
+$this->db->query('SELECT a.id, a.time_clock_in, a.time_clock_out, a.log_date, a.status_date, a.status, u.firstname, u.lastname, u.department 
+                  FROM attendance a
+                  INNER JOIN users u ON a.userid = u.ID
+                  WHERE u.companyName = :companyName 
+                  ORDER BY a.log_date DESC, a.time_clock_in DESC 
+                  LIMIT ' . $limit);
+$this->db->bind(':companyName', $companyName);
 		$result = $this->db->resultset();	
 		return $result;	
-
-
 	}
+
+
+	public function ExportDbAttendance($companyName){
+
+$this->db->query('SELECT a.id, a.time_clock_in, a.time_clock_out, a.log_date, a.status_date, a.status, u.firstname, u.lastname, u.department, u.role 
+                  FROM attendance a
+                  INNER JOIN users u ON a.userid = u.ID
+                  WHERE u.companyName = :companyName 
+                  ORDER BY a.log_date DESC, a.time_clock_in');
+$this->db->bind(':companyName', $companyName);
+		$result = $this->db->resultset();	
+		return $result;	
+	}
+
 
 
 public function removecompany($email){

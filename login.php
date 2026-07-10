@@ -4,13 +4,18 @@ ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
 // Include configuration and required files
-require_once("config/db.php");
+// require_once("config/db.php");
+require_once("./resources/Config.php");
 require_once("models/Customer.php");
 require_once("models/User.php");
 
 
 // Initialize User model
 $user = new User();
+
+$db = new Database();
+$pdo = $db->getConnection();
+
 
 // Redirect if already logged in
 if (isset($_SESSION['ID'])) {
@@ -29,7 +34,7 @@ if (isset($_SESSION['ID'])) {
     // If results found, assign the stored password
     if (!empty($results)) {
     foreach ($results as $result) {
-        $storedPassword = $result->password;
+        $storedPassword = $result['password'];
     }
 }
 
@@ -37,15 +42,33 @@ if (isset($_SESSION['ID'])) {
 if ($storedPassword && password_verify($password, $storedPassword)) {
     $rows = $user->Getuser($email, $storedPassword);
     foreach ($rows as $row) {
-        $_SESSION['ID'] = $row->ID;
-        $_SESSION['name'] = $row->firstname . ' ' . $row->lastname;
-        $_SESSION['email'] = $row->email;
-        $_SESSION['companyName'] = $row->companyName;
 
-        if ($row->role == 'Admin') {
+        // Prevent session fixation attacks
+        session_regenerate_id(true);
+            
+        $_SESSION['ID'] = $row['ID'];
+        $_SESSION['name'] = $row['firstname'] . ' ' . $row['lastname'];
+        $_SESSION['email'] = $row['email'];
+        $_SESSION['companyName'] = $row['companyName']; 
+
+        // Fetch the company_id associated with this admin
+        $stmtCompany = $pdo->prepare("SELECT id FROM companies WHERE user_id = ?"); 
+        // (Note: use whatever your column name is for the admin ID in the companies table, e.g., user_id or admin_id)
+        $stmtCompany->execute([$row['ID']]);
+        $companyData = $stmtCompany->fetch();
+
+        if ($companyData) {
+            $_SESSION['company_id'] = $companyData['id']; // Store it in session!
+        } else {
+            // Optional: Handle case where admin hasn't created a company profile yet
+            $_SESSION['company_id'] = null; 
+        }    
+
+
+        if ($row['role'] == 'Admin') {
             $id = base64_encode($_SESSION['ID']);
 
-            if (empty($row->birthday) || empty($row->firstname) || empty($row->lastname) || empty($row->email) || empty($row->phoneNO) || empty($row->gender) || empty($row->department)) {
+            if (empty($row['birthday']) || empty($row['firstname']) || empty($row['lastname']) || empty($row['email']) || empty($row['phoneNO']) || empty($row['gender']) || empty($row['department'])) {
                 $_SESSION['message'] = "<p class='alert alert-warning alert-dismissible'> 
                     <a href='' class='close' data-dismiss='alert' aria-label='close'>&times;</a>
                     <small style='text-align: center; font-size:14px;'> Complete Filing Your Profile! 

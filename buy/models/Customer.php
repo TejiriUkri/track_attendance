@@ -31,10 +31,10 @@ if($this->db->execute()){
 
 	public function addCustomer($data){
 	 // prepare Query	
-		$this->db->query('INSERT INTO customer (id,subcriber,subcriber_email,access_code,reference,amount,plan,setup_already,start,close) VALUES(:id,:subcriber,:subcriber_email,:access_code,:reference,:amount,:plan,:setup_already,:start,:close)');
+		$this->db->query('INSERT INTO customer (subcriber,subcriber_email,access_code,reference,amount,plan,setup_already,start,close,updated_at,sub_plan) VALUES(:subcriber,:subcriber_email,:access_code,:reference,:amount,:plan,:setup_already,:start,:close,:updated_at,:sub_plan)');
 
 		// Bind Values
-	$this->db->bind(':id',$data['id']);	
+//	$this->db->bind(':id',$data['id']);	
 	$this->db->bind(':subcriber',$data['subcriber']);	
 	$this->db->bind(':subcriber_email',$data['subcriber_email']);	
 	$this->db->bind(':access_code',$data['access_code']);	
@@ -44,6 +44,8 @@ if($this->db->execute()){
 	$this->db->bind(':setup_already',$data['setup']);
 	$this->db->bind(':start',$data['start']);
 	$this->db->bind(':close',$data['close']);
+	$this->db->bind(':updated_at',$data['updated_at']);
+	$this->db->bind(':sub_plan',$data['sub_plan']);
 		
 
 // Execute	
@@ -60,11 +62,11 @@ if ($this->db->execute()) {
 
     
 
-public function subcription($id, $access_code, $reference, $amount, $plan, $updated_at) {
+public function subcription($id, $access_code, $reference, $amount, $plan, $updated_at, $sub_plan) {
     
     try {
         // Prepare the query
-$this->db->query('UPDATE customer SET access_code = :access_code,reference = :reference,amount = :amount,plan = :plan,updated_at = :updated_at WHERE id = :id');
+$this->db->query('UPDATE customer SET access_code = :access_code,reference = :reference,amount = :amount,plan = :plan, sub_plan = :sub_plan, updated_at = :updated_at WHERE id = :id');
 
         // Bind values
         $this->db->bind(':id', $id);
@@ -73,6 +75,7 @@ $this->db->query('UPDATE customer SET access_code = :access_code,reference = :re
         $this->db->bind(':amount', $amount);
         $this->db->bind(':plan', $plan);
         $this->db->bind(':updated_at', $updated_at);
+		$this->db->bind(':sub_plan', $sub_plan);
 
         // Execute and confirm success
         if ($this->db->execute()) {

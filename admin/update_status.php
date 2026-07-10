@@ -9,7 +9,7 @@ $user = new User;
 $customer = new Customer;
 
 $db = new Database();
-$pdo = $db->pdo;
+$pdo = $db->getConnection();
 
 function attendanceid_exist($pdo, $id, $current_date) {
     $stmt = $pdo->prepare("SELECT userid FROM attendance WHERE status_date = :current_date AND userid = :id");
@@ -44,10 +44,8 @@ $stmt->execute([':email' => $q]);
 $rowresult = $stmt->fetch(PDO::FETCH_ASSOC);
 
 if ($rowresult) {// User found, update their status
-    $updateStmt = $pdo->prepare("UPDATE users SET status = 'present', status_day= :status_day, status_date = :status_date WHERE email = :email");
-    $updateStmt->execute([':status_day'  => $current_day,
-                          ':status_date' => $current_date,
-                          ':email'       => $q]);
+    $updateStmt = $pdo->prepare("UPDATE users SET status = 'present' WHERE email = :email");
+    $updateStmt->execute([':email' => $q]);
 }
 $userid = $rowresult['ID'];
 $fullname = $rowresult['firstname'] . ' ' . $rowresult['lastname'];
@@ -55,6 +53,7 @@ $gender = $rowresult['gender'];
 $department = $rowresult['department'];
 $role = $rowresult['role'];
 $companyName = $rowresult['companyName'];
+$Log_date =  $date = date('Y-m-d');
 
 
 if (isset($_SESSION['email']) && isset($_SESSION['companyName'])) {
@@ -79,7 +78,7 @@ if ($workHour->rowCount() === 0) {
 }
 
 // Fetch the matching row
-$fetch = $stmt->fetch(PDO::FETCH_ASSOC);
+$fetch = $workHour->fetch(PDO::FETCH_ASSOC);
 $start = $fetch['start'];
 $close = $fetch['close'];
 date_default_timezone_set('Africa/Lagos');
@@ -95,18 +94,12 @@ $query = attendanceid_exist($pdo, $userid,$current_date);
 if ($companyName == $company) {
 // Check if record already exists
 if ($query->rowCount() === 0) {
-    $insertStmt = $pdo->prepare("INSERT INTO attendance(userid, fullname, gender, department, time_clock_in, time_clock_out, status_date, status_day, status_month, role, companyName)VALUES(:userid, :fullname, :gender, :department, :time_in, '', :status_date, :status_day, :status_month, :role, :companyName)");
+    $insertStmt = $pdo->prepare("INSERT INTO attendance(userid, time_clock_in, time_clock_out, status_date, log_date)VALUES(:userid, :time_in, '', :status_date, :log_date)");
     $insertStmt->execute([
         ':userid'       => $userid,
-        ':fullname'     => $fullname,
-        ':gender'       => $gender,
-        ':department'   => $department,
         ':time_in'      => $current_time,
         ':status_date'  => $current_date,
-        ':status_day'   => $current_day,
-        ':status_month' => $current_month,
-        ':role'         => $role,
-        ':companyName'  => $companyName
+        ':log_date'     => $Log_date
     ]);
 
     echo "<div class='bg bg-success' style='color:white; width:50%; font-size:18px;'>

@@ -32,32 +32,29 @@ $monday = date('F j, Y', strtotime('monday this week'));
 $tuesday = date('F j, Y', strtotime('tuesday this week'));
 
 $query_user = base64_decode($_GET['user']);
-$stmt = $pdo->prepare("SELECT * FROM attendance WHERE ID = :ID ");
+$stmt = $pdo->prepare("SELECT * FROM users WHERE ID = :ID ");
     $stmt->execute(['ID' => $query_user]);
-    $row = $stmt->fetchColumn();
+    $rows = $stmt->fetchColumn();
     
-if(!empty($row['fullname'])) {
-   $name = $row['fullname'];
+if(!empty($rows['firstname'])) {
+   $name = $rows['firstname'] . '' . $rows['lastname'];
 }else{
    $name = ""; 
 }
-if(!empty($row['department'])) {
-$Department = $row['department'];    
+if(!empty($rows['department'])) {
+$Department = $rows['department'];    
 }else{
 $Department = "";    
 }
 
 
 $user   = base64_decode($_GET['user']);
-$sunday = "Sunday";
-$saturday = 'Saturday';
+// $sunday = "Sunday";
+// $saturday = 'Saturday';
 
 
-$stmt = $pdo->prepare("SELECT COUNT(*) FROM attendance WHERE status_day != :status_sun AND status_day != :status_sat  AND userid != :userid ");
-    $stmt->execute(['status_sun' => $sunday,
-                    'status_sat' => $saturday,
-                    'userid' => $user
-    ]);
+$stmt = $pdo->prepare("SELECT COUNT(*) FROM attendance WHERE userid != :userid ");
+    $stmt->execute(['userid' => $user]);
     $Scount = $stmt->fetchColumn();
         
 $year = date('Y'); // Change this to the desired year

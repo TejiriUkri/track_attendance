@@ -32,10 +32,12 @@ defined("UPLOAD_DIRECTORY") ? null : define("UPLOAD_DIRECTORY", __DIR__ . DS . "
 // Database credentials
 
 class Database {
-    private $host = '127.0.0.1';
+    public $stmt;
+    
+    private $host = 'localhost';
     private $db   = 'attendan_office_attendance';
-    private $user = 'attendan_TrackHR';
-    private $pass = 'C1GDoD4oi(%q';
+    private $user = 'root';
+    private $pass = '';
     private $charset = 'utf8mb4';
 
     private $pdo;

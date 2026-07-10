@@ -1,54 +1,89 @@
 <?php
 // Include configuration and required files
 require_once("./resources/Config.php");
-require_once("config/db.php");
+// require_once("config/db.php");
 require_once("models/Customer.php");
 require_once("models/User.php");
 
-// Initialize User model
+// Initialize User model & Database connection engine
 $user = new User();
+$db = new Database();
+$pdo = $db->getConnection();
 
-// Redirect if token not set
-if (!isset($_GET['token'])) {
+// Redirect if token is not supplied in the URL
+if (!isset($_GET['token']) || empty(trim($_GET['token']))) {
     redirect("error-404");
 }
 
 $msg = "";
-$token = $_GET['token'];
+$token = trim($_GET['token']);
+$mail = "";
 
-// Fetch email from token
-$getEmail = $user->getForget_password($token);
-foreach ($getEmail as $row) {
-    $mail = $row->email;
-}
+try {
+    // 1. Validate Token Existence and Fetch Owner Details securely
+$stmt = $pdo->prepare("SELECT email, UNIX_TIMESTAMP(created_at) AS token_seconds FROM forgot_password WHERE token = :token LIMIT 1");
+    $stmt->execute(['token' => $token]);
+    $forgotRow = $stmt->fetch(PDO::FETCH_ASSOC);
 
-// Check if token exists
-if ($user->CountForget_password($token) == 0) {
-    redirect("error-404");
-}
-
-// Check token expiration (15 minutes)
-date_default_timezone_set("Africa/Lagos");
-$sqli = "SELECT TIMESTAMPDIFF(SECOND, date, NOW()) AS tdif FROM forgot_password WHERE token = '$token'";
-$sql_result = mysqli_query($connection, $sqli);
-$row = mysqli_fetch_array($sql_result);
-$tdif = $row['tdif'];
-if ($tdif > 900) {
-    redirect("session_time_out");
-}
-
-// Handle password reset
-if (isset($_POST['reset'])) {
-    $password = escape_string($_POST['password']);
-    $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
-
-    $updatePassword = mysqli_query($connection, "UPDATE users SET password = '$hashedPassword' WHERE email = '$mail'");
-    if ($updatePassword) {
-        mysqli_query($connection, "DELETE FROM forgot_password WHERE token = '$token'");
-        $msg = "<p class='alert alert-success alert-dismissible'> <a href='' class='close' data-dismiss='alert' aria-label='close'>&times;</a> Password Updated Successfully! <a class='loginHome' href='login'> Click to login</p>";
-    } else {
-        $msg = "<p class='alert alert-danger alert-dismissible'> <a href='' class='close' data-dismiss='alert' aria-label='close'>&times;</a>Something went wrong contact admin</p>";
+    if (!$forgotRow) {
+        // Token does not exist
+        redirect("error-404");
     }
+
+    $mail = $forgotRow['email'];
+
+    // 2. Clear out timezone configurations and compare raw epoch seconds directly
+    $tokenTimestamp = (int)$forgotRow['token_seconds'];
+    $currentTimestamp = time(); // Absolute global standard seconds
+    $timeDifference = $currentTimestamp - $tokenTimestamp;
+
+    if ($timeDifference > 900) {
+        // Automatically clean up the expired token row instance safely
+        $deleteStmt = $pdo->prepare("DELETE FROM forgot_password WHERE token = :token");
+        $deleteStmt->execute(['token' => $token]);
+        
+        redirect("session_time_out");
+    }
+    // 3. Process Live Password Reset Request Actions
+    if (isset($_POST['reset'])) {
+        // Enforce basic validation constraints on backend execution layers
+        $password = $_POST['password'];
+
+        if (strlen($password) < 6) {
+            $msg = "<p class='alert alert-danger alert-dismissible'> <a href='' class='close' data-dismiss='alert' aria-label='close'>&times;</a>Password must be at least 6 characters long!</p>";
+        } else {
+            // Begin transactional safe writing space
+            $pdo->beginTransaction();
+
+            // Hash using high-security modern criteria engines
+            $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
+
+            // Update user profile rows securely via parameter mapping tags
+            $updatePassword = $pdo->prepare("UPDATE users SET password = :password WHERE email = :email");
+            $updateSuccess = $updatePassword->execute([
+                'password' => $hashedPassword,
+                'email'    => $mail
+            ]);
+
+            if ($updateSuccess) {
+                // Clear out used token entries instantly to avoid re-use exploits
+                $deleteToken = $pdo->prepare("DELETE FROM forgot_password WHERE token = :token");
+                $deleteToken->execute(['token' => $token]);
+
+                $pdo->commit();
+                $msg = "<p class='alert alert-success alert-dismissible'> <a href='' class='close' data-dismiss='alert' aria-label='close'>&times;</a> Password Updated Successfully! <a class='loginHome' href='login'>Click here to login</a></p>";
+            } else {
+                $pdo->rollBack();
+                $msg = "<p class='alert alert-danger alert-dismissible'> <a href='' class='close' data-dismiss='alert' aria-label='close'>&times;</a>System error encountered during setup phase.</p>";
+            }
+        }
+    }
+
+} catch (PDOException $e) {
+    if (isset($pdo) && $pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    $msg = $msg = "<p class='alert alert-danger alert-dismissible'> <a href='' class='close' data-dismiss='alert' aria-label='close'>&times;</a>Database Error: " . htmlspecialchars($e->getMessage()) . "</p>";
 }
 ?>
 
@@ -66,27 +101,30 @@ if (isset($_POST['reset'])) {
     <script src='assets/ass/jquery-3.0.0.js' type='text/javascript'></script>
     <link href="assets/ass/cropper.css" rel="stylesheet"/>
     <script src="assets/ass/cropper.js"></script>
-    <!--[if lt IE 9]>
-        <script src="assets/js/html5shiv.min.js"></script>
-        <script src="assets/js/respond.min.js"></script>
-    <![endif]-->
 </head>
 <body>
     <div class="main-wrapper account-wrapper rollIn">
         <div class="account-page">
             <div class="account-center">
                 <div class="account-box">
-                    <form action="" method="post" enctype="multipart/form-data" class="form-signin">
+                    <form action="" method="post" class="form-signin">
                         <div class="account-logo">
                             <!-- <a href="index.php"><img src="assets/img/logo.png" alt=""></a> -->
                         </div>
+                        
+                        <h3 class="account-title text-center mb-4">Reset Password</h3>
+                        
                         <?php echo $msg; ?>
+                        
                         <div class="form-group">
-                            <label>Password</label>
-                            <input type="password" autofocus="" id="showpassword" name="password" class="form-control">
+                            <label>New Password</label>
+                            <input type="password" autofocus="" id="showpassword" name="password" class="form-control" required placeholder="Minimum 6 characters">
                             <br>
-                            <input type="checkbox" style="float: left;" onclick="Show()">
-                            <p style="float: left; margin-left: 5px; margin-top: -4px;">Show</p><br>
+                            <div class="custom-control custom-checkbox" style="float: left;">
+                                <input type="checkbox" class="custom-control-input" id="togglePasswordCheckbox" onclick="TogglePasswordVisibility()">
+                                <label class="custom-control-label" for="togglePasswordCheckbox" style="cursor: pointer; user-select: none;">Show Password</label>
+                            </div>
+                            <br>
                         </div>
                         <div class="form-group text-center">
                             <button type="submit" name="reset" class="btn btn-dark account-btn">Reset Password</button>
@@ -96,13 +134,14 @@ if (isset($_POST['reset'])) {
             </div>
         </div>
     </div>
+    
     <script type="text/javascript">
-        function Show() {
-            var password = document.getElementById("showpassword");
-            if (password.type === "password") {
-                password.type = "text";
+        function TogglePasswordVisibility() {
+            var passwordField = document.getElementById("showpassword");
+            if (passwordField.type === "password") {
+                passwordField.type = "text";
             } else {
-                password.type = "password";
+                passwordField.type = "password";
             }
         }
     </script>

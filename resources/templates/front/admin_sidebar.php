@@ -35,6 +35,11 @@
                         <li class="<?php if($page =='Add'){ echo 'active';}?>">
                             <a href="add_staff"><i class="fa fa-plus-square"></i> <span>Add Staff</span></a>
                         </li>
+                        
+                        
+                        <li class="<?php if($page =='Face'){ echo 'active';}?>">
+                            <a href="face/register"><i class="fa fa-camera-retro"></i> <span>Face Verification Register</span></a>
+                        </li>
 
                         <li class="<?php if($page =='work'){ echo 'active';}?>">
                             <a href="set-work-hours"><i class="fa fa-briefcase"></i> <span>Work Hours</span></a>
