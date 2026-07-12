@@ -153,7 +153,7 @@ final class RequestOptionsTest extends \Telnyx\TestCase
 
     public function testDebugInfo()
     {
-        $opts = RequestOptions::parse(['api_key' => 'sk_test_1234567890abcdefghijklmn']);
+        $opts = RequestOptions::parse(['api_key' => 'AC3dc460407d2959b9fa83e1e38d4db2ea']);
         $debugInfo = \print_r($opts, true);
         static::assertContains('[apiKey] => sk_test_********************klmn', $debugInfo);
 

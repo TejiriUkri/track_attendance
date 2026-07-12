@@ -128,13 +128,13 @@ if ($message) {
 						</div>
 				<table class="table table-bordered table-white">
 							<tbody>
-								
+								<thead class="thead-dark">
 								<tr>
 									<th><input type="checkbox" id="checkbox" class="checkbox"></th>
 									<th>NAME</th>
 									<th>MOBILE</th>
 								</tr>
-
+								<thead>
 							
 
 							<?php 
