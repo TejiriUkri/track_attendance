@@ -65,7 +65,7 @@ $result = $customer->Getattendance($companyName, $limit);
 
                         <!-- Attendance Table -->
                         <table class="table table-border table-striped custom-table mb-0">
-                            <thead>
+                            <thead class="thead-dark">
                                 <tr>
                                     <th>Full Name</th>
                                     <th></th>

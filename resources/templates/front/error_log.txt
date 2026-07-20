@@ -32,3 +32,4 @@
 [2026-06-22 00:26:11] Database Error: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'status_month' in 'where clause'
 [2026-06-22 00:48:14] Database Error: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'attendan_office_attendance.adminbarchart' doesn't exist
 [2026-06-22 00:48:16] Database Error: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'attendan_office_attendance.adminbarchart' doesn't exist
+[2026-07-17 22:16:12] Unauthorized access attempt on admin_main.php

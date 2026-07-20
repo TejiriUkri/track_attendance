@@ -52,7 +52,7 @@ include(TEMPLATE_FRONT . DS . "admin_header.php");
                         <form action="export-db" method="post" id="export-form">
                             <input type="hidden" value="" id="hidden-type" name="ExportType">
                             <table class="table table-striped custom-table mb-0 datatable">
-                                <thead>
+                                <thead class="thead-dark">
                                     <tr>
                                         <th>Name</th>
                                         <th class="text-center">Email</th>

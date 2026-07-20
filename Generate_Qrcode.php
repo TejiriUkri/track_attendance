@@ -6,6 +6,9 @@ require_once('models/User.php');
 $user = new User();
 $customer = new Customer();
 
+$db = new Database();
+$pdo = $db->getConnection();
+
  ?>
 
  <?php $page = 'Generate_Qrcode'; 
@@ -54,6 +57,8 @@ $customer = new Customer();
                                         <label class="col-lg-3 col-form-label form-control-label"></label>
                                         <div class="col-lg-9">
                                             <input class="btn btn-primary" type="submit"  name="generate" value="Generate">
+                                            <!-- NEW: Visitor Link added right next to the submit button -->
+                                            <a href="visitor-qrcode.php" class="btn btn-outline-info ml-2">Create Visitor QR Code</a>
                                         </div>
                                     </div>
                                 </form>
@@ -71,7 +76,9 @@ $customer = new Customer();
                                 $company = htmlspecialchars($_POST['company']);
           
                                     $Query = $user->getQrcode($codeString, $company);
-                                
+                                    
+                                 try {
+
                                  $stmt = $pdo->prepare("SELECT email FROM users WHERE email = :codeString AND companyName = :companyName");
                                     $stmt->execute([
                                         'codeString' => $codeString,
@@ -87,9 +94,11 @@ $customer = new Customer();
                                     echo '<a href="'. $PNG_TEMP_DIR . basename($filename) .'" download="'. $PNG_TEMP_DIR . basename($filename) .'" class="download">Dowload</a>';                            
                                     }else{
                                 
-                                        echo "<small class='bg bg-danger' style='color:white; font-size:14px;'>User Not Found </small>";
+                                        echo "<div class='alert alert-danger mt-3'>User Not Found in the system.</div>";
                                     }                                  
-
+                                       } catch (PDOException $e) {
+                                        echo "<div class='alert alert-danger mt-3'>Database verification error.</div>";
+                                    } 
                                         }
 
                                 ?>

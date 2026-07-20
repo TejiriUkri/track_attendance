@@ -14,10 +14,10 @@
 
                         </li>
 
-              <!--           <li class="<?php #if($page =='chapel'){ echo 'active';}?>">
-                            <a href="chapel"><i class="fa fa-users"></i> <span>Chapel Attendance</span></a>
+                        <li class="<?php if($page =='visitor-qrcode'){ echo 'active';}?>">
+                            <a href="visitor-logs"><i class="fa fa-users"></i> <span>Visitor's Attendance</span></a>
 
-                        </li> -->
+                        </li> 
 			
 						<li class="submenu">
 							<a href="#"><i class="fa fa-flag-o"></i> <span> Reports </span> <span class="menu-arrow"></span></a>
