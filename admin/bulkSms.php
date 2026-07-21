@@ -71,7 +71,9 @@ foreach ($mobile as $value) {
 $number = '+234'.$value;
 // $sid = 'AC3dc460407d2959b9fa83e1e38d4db2ea';
 $twilio_sid = getenv('TWILIO_SID');
-$token = 'ba05c5faa8c646766e8b0aa21421adc1';
+// $token = 'ba05c5faa8c646766e8b0aa21421adc1';
+$token = '';
+
 $client = new Twilio\Rest\Client($sid, $token);
 // $serviceSid = "ISXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX";
 
