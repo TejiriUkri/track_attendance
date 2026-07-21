@@ -30,13 +30,15 @@ if ($this->db->execute()){
 
 public function Addamin($datas){
     // prepare Query
-    $this->db->query('INSERT INTO users (firstname, lastname, email, phoneNO, role, password, companyName) VALUES (:firstname, :lastname, :email, :phoneNO, :role, :password, :companyName)');
+    $this->db->query('INSERT INTO users (firstname, lastname, email, phoneNO, country, state, role, password, companyName) VALUES (:firstname, :lastname, :email, :phoneNO, :country, :state, :role, :password, :companyName)');
     
     // Bind Values
     $this->db->bind(':firstname', $datas['firstname']);	
     $this->db->bind(':lastname', $datas['lastname']);
     $this->db->bind(':email', $datas['email']);	
     $this->db->bind(':phoneNO', $datas['phoneNO']);	
+	$this->db->bind(':country', $datas['country']);	
+    $this->db->bind(':state', $datas['state']);	
     $this->db->bind(':role', $datas['role']);	
     $this->db->bind(':password', $datas['password']);	
     $this->db->bind(':companyName', $datas['companyName']);	

@@ -41,9 +41,10 @@ include(TEMPLATE_FRONT . DS . "admin_header.php");
                                 <tbody>
                                     <?php
                                     try {
+                                        $admin_company = $_SESSION['companyName'];
                                         // Fetch the latest logs, ordering by the most recent scan first
-                                        $stmt = $pdo->prepare("SELECT id, visitor_name, company_visited, scan_time, status FROM scan_logs ORDER BY scan_time DESC LIMIT 1000");
-                                        $stmt->execute();
+                                        $stmt = $pdo->prepare("SELECT id, visitor_name, company_visited, scan_time, status FROM scan_logs WHERE company_visited = :company ORDER BY scan_time DESC LIMIT 1000");
+                                        $stmt->execute(['company' => $admin_company]);
                                         $logs = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
                                         if (count($logs) > 0) {

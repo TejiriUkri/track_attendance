@@ -74,6 +74,8 @@ if (isset($_POST['Register'])) {
     $lastname = escape_string($_POST['lastname']);
     $password = password_hash($_POST['password'], PASSWORD_DEFAULT);
     $phoneNo = escape_string($_POST['phoneNo']);
+    $country = escape_string($_POST['country']);
+    $state   = escape_string($_POST['state']);
     $companyName = escape_string($_POST['companyName']);
     $company_sector = escape_string($_POST['company_sector']);
     $role = "Admin";
@@ -82,6 +84,8 @@ if (isset($_POST['Register'])) {
         'lastname' => $lastname,
         'password' => $password,
         'phoneNO' => $phoneNo,
+        'country' => $country,
+        'state' => $state,
         'email' => $mail,
         'companyName' => $companyName,
         'role' => $role
@@ -126,63 +130,160 @@ if (isset($_POST['Register'])) {
 </head>
 <body>
     <div class="main-wrapper account-wrapper rollIn">
-        <div class="account-page">
-            <div class="account-center">
-                <div class="account-box">
-                    <form action="" method="post" enctype="multipart/form-data" class="form-signin">
-                        <div class="account-logo">
-                            <!-- <a href="index.php"><img src="assets/img/logo.png" alt=""></a> -->
-                        </div>
-                        <?php echo $msg; ?>
-                        <div class="form-group">
-                            <label>Firstname</label>
-                            <input type="text" name="firstname" class="form-control" required>
-                        </div>
-                        <div class="form-group">
-                            <label>Lastname</label>
-                            <input type="text" name="lastname" class="form-control" required>
-                        </div>
-                        <div class="form-group">
-                            <label>Phone Number</label>
-                            <input type="text" name="phoneNo" class="form-control" required>
-                        </div>
-                        <div class="form-group">
-                            <label>Company Name</label>
-                            <input type="text" name="companyName" class="form-control" required>
-                        </div>
-                        <div class="form-group">
-                            <label>Company Sector</label>
-                            <select class="form-control" name="company_sector" required>
-                                <option value="Financial Sector">Financial Sector</option>
-                                <option value="Healthcare">Healthcare</option>
-                                <option value="Hotel/Housing Sector">Hotel/Housing Sector</option>
-                                <option value="Manufacturing">Manufacturing</option>
-                                <option value="Education">Education</option>
-                                <option value="Oil & Gas">Oil & Gas</option>
-                                <option value="Transportation">Transportation</option>
-                                <option value="Others">Others</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Password</label>
-                            <input type="password" id="showpassword" name="password" class="form-control" required>
-                            <br>
-                            <input type="checkbox" style="float: left;" onclick="Show()">
-                            <p style="float: left; margin-left: 5px; margin-top: -4px;">Show</p><br>
-                        </div>
-                        <div class="form-group text-center">
-                            <button type="submit" name="Register" class="btn btn-dark account-btn">Create Admin Profile</button>
-                        </div>
-                    </form>
-                </div>
+    <div class="account-page">
+        <div class="account-center">
+            <div class="account-box">
+                <form action="" method="post" enctype="multipart/form-data" class="form-signin">
+                    <div class="account-logo">
+                        <!-- <a href="index.php"><img src="assets/img/logo.png" alt=""></a> -->
+                    </div>
+                    <?php echo $msg; ?>
+                    
+                    <!-- Your Existing Fields -->
+                    <div class="form-group">
+                        <label>Firstname</label>
+                        <input type="text" name="firstname" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Lastname</label>
+                        <input type="text" name="lastname" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Phone Number</label>
+                        <input type="text" name="phoneNo" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Company Name</label>
+                        <input type="text" name="companyName" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Company Sector</label>
+                        <select class="form-control" name="company_sector" required>
+                            <option value="Financial Sector">Financial Sector</option>
+                            <option value="Healthcare">Healthcare</option>
+                            <option value="Hotel/Housing Sector">Hotel/Housing Sector</option>
+                            <option value="Manufacturing">Manufacturing</option>
+                            <option value="Education">Education</option>
+                            <option value="Oil & Gas">Oil & Gas</option>
+                            <option value="Transportation">Transportation</option>
+                            <option value="Others">Others</option>
+                        </select>
+                    </div>
+
+                    <!-- NEW: Country Dropdown -->
+                    <div class="form-group">
+                        <label>Country</label>
+                        <!-- The JS uses the classes 'countries' and 'id' -->
+                        <select name="country" class="countries form-control" id="countryDropdown" required>
+                            <option value="">Select Country</option>
+                        </select>
+                    </div>
+
+                    <!-- NEW: State Dropdown -->
+                    <div class="form-group">
+                        <label>State/Province</label>
+                        <!-- The JS uses the classes 'states' and 'id' -->
+                        <select name="state" class="states form-control" id="stateDropdown" required>
+                            <option value="">Select State</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="showpassword" name="password" class="form-control" required>
+                        <br>
+                        <input type="checkbox" style="float: left;" onclick="Show()">
+                        <p style="float: left; margin-left: 5px; margin-top: -4px;">Show</p><br>
+                    </div>
+                    
+                    <div class="form-group text-center">
+                        <button type="submit" name="Register" class="btn btn-dark account-btn">Create Admin Profile</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
-    <script>
+</div>    
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const countryDropdown = document.getElementById("countryDropdown");
+    const stateDropdown = document.getElementById("stateDropdown");
+    
+    // We will store the downloaded database here
+    let globalLocationData = []; 
+
+    // 1. Fetch the raw JSON database directly from GitHub
+    fetch('https://raw.githubusercontent.com/stefanbinder/countries-states/master/countries.json')
+        .then(response => {
+            if (!response.ok) throw new Error("Network response was not ok");
+            return response.json();
+        })
+        .then(data => {
+            globalLocationData = data;
+            
+            // Clear the "Loading..." message
+            countryDropdown.innerHTML = '<option value="">-- Select Country --</option>';
+            
+            // 2. Populate the Country Dropdown
+            data.forEach(country => {
+                let option = document.createElement("option");
+                option.value = country.name; // Directly submit the name to PHP
+                option.text = country.name;
+                
+                // Automatically select Nigeria to save time
+                if (country.name === 'Nigeria') {
+                    option.selected = true;
+                }
+                
+                countryDropdown.appendChild(option);
+            });
+
+            // 3. Trigger the state population for the default selected country
+            if (countryDropdown.value) {
+                populateStates(countryDropdown.value);
+            }
+        })
+        .catch(error => {
+            console.error("Error fetching location data:", error);
+            countryDropdown.innerHTML = '<option value="">Error loading data. Please refresh.</option>';
+        });
+
+    // 4. Function to filter and populate states based on the chosen country
+    function populateStates(selectedCountryName) {
+        // Reset the state dropdown
+        stateDropdown.innerHTML = '<option value="">-- Select State --</option>';
+        stateDropdown.disabled = true;
+
+        if (!selectedCountryName) return;
+
+        // Find the selected country object in our downloaded data
+        const countryObj = globalLocationData.find(c => c.name === selectedCountryName);
+
+        // If the country has states, populate them
+        if (countryObj && countryObj.states && countryObj.states.length > 0) {
+            countryObj.states.forEach(state => {
+                let option = document.createElement("option");
+                option.value = state.name;
+                option.text = state.name;
+                stateDropdown.appendChild(option);
+            });
+            
+            // Enable the dropdown so the user can click it
+            stateDropdown.disabled = false;
+        }
+    }
+
+    // 5. Listen for changes when the user selects a new country
+    countryDropdown.addEventListener("change", function() {
+        populateStates(this.value);
+    });
+});
         function Show() {
             var password = document.getElementById("showpassword");
             password.type = (password.type === "password") ? "text" : "password";
         }
+
     </script>
 </body>
 </html>
