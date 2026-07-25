@@ -157,7 +157,6 @@ $current_plan = $customer ? $customer['sub_plan'] : 'basic';
         <div id="checkin-time" style="font-size: 0.9rem; margin-top: 5px;"></div>
     </div>
 </div>
-
 <script>
     const video = document.getElementById('webcam');
     const statusBox = document.getElementById('status-box');
@@ -167,14 +166,15 @@ $current_plan = $customer ? $customer['sub_plan'] : 'basic';
     const checkinTimeBox = document.getElementById('checkin-time');
     const guideRing = document.getElementById('guide-ring');
 
-    let isProcessing = false; // Prevents overlapping requests
+    let isProcessing = false;        // Prevents overlapping HTTP requests
+    let isDisplayingResult = false;  // LOCK: Pauses camera scanning while showing a message
+    let resetTimer = null;           // Stores the timeout reference to prevent stacking timers
 
     // 1. Setup Webcam and Start Loop
     navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } })
         .then(stream => {
             video.srcObject = stream;
             statusBox.innerText = "Scanning... Place face in guide.";
-            // 0.8 seconds is very fast but stable
             setInterval(captureAndVerify, 800); 
         })
         .catch(err => {
@@ -183,26 +183,24 @@ $current_plan = $customer ? $customer['sub_plan'] : 'basic';
             statusBox.style.background = "#f8d7da";
         });
 
-    // 2. The Capture and Verify Function (Connects to Flask)
+    // 2. Capture and Verify Function
     async function captureAndVerify() {
-        if (isProcessing) return; // Don't start a new scan if one is running
-        
+        // STOP scanning if a request is running OR if a message card is currently locked on screen
+        if (isProcessing || isDisplayingResult) return; 
+
         const canvas = document.createElement('canvas');
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
         const ctx = canvas.getContext('2d');
         
-        // Match video mirroring for the canvas capture
         ctx.translate(canvas.width, 0);
         ctx.scale(-1, 1);
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-        // Convert to JPEG (fixes the "unsupported type" error)
         const imageData = canvas.toDataURL('image/jpeg', 0.8);
 
         isProcessing = true;
         
-        // Interactive UI: Set guide to "Processing" color (Yellow)
         guideRing.style.borderColor = "#ffc107";
         statusBox.innerText = "Analyzing face...";
 
@@ -220,134 +218,112 @@ $current_plan = $customer ? $customer['sub_plan'] : 'basic';
             console.log(data);
 
             if (data.status === "success") {
-                // --- SUCCESS STATE ---
                 handleSuccess(data.name, data.message);
             } else if (data.status === "info") {
-        // Already IN (Time limit warning) or Attendance Complete
-        handleInfo(data.name, data.message);
-        } else {        
-            // --- FAIL/UNKNOWN STATE ---
+                handleInfo(data.name, data.message);
+            } else {        
                 handleFailure();
             }
         } catch (error) {
             console.error("Flask connection error:", error);
             statusBox.innerText = "Server Offline (Port 5000)";
             statusBox.style.background = "#f8d7da";
-            guideRing.style.borderColor = "#dc3545"; // Red for error
+            guideRing.style.borderColor = "#dc3545";
+            
+            // Lock UI briefly on server error so it doesn't spam errors every 800ms
+            isDisplayingResult = true;
+            clearTimeout(resetTimer);
+            resetTimer = setTimeout(resetUI, 4000);
         } finally {
-            // Allow next scan attempt
             isProcessing = false; 
         }
     }
 
-    // Grab the logged-in ADMIN'S ID from the PHP session
-// const loggedInAdminId = <?php #echo $_SESSION['ID']; ?>;
-
-// const response = await fetch('http://localhost:5000/verify', {
-    // method: 'POST',
-    // headers: { 'Content-Type': 'application/json' },
-    // body: JSON.stringify({ 
-    //     image: base64Image,
-    //     admin_id: loggedInAdminId // Pass the admin's ID to Python
-    // })
-// });
-
-// // Add 'async' right here 👇
-// async function sendImageToServer(base64Image) {
-//     // Now 'await' will work perfectly!
-//     const response = await fetch('http://localhost:5000/verify', {
-//         method: 'POST',
-//         headers: { 'Content-Type': 'application/json' },
-//         body: JSON.stringify({ 
-//             image: base64Image,
-//             admin_id: "<?php #echo isset($_SESSION['user_id']) ? $_SESSION['user_id'] : 'null'; ?>"
-//         })
-//     });
-    
-//     const result = await response.json();
-//     console.log(result);
-// }
-
     // --- Helper Functions for UI Interactivity ---
 
     function handleSuccess(name, message) {
+        // Lock the screen so the 800ms loop won't interrupt this message
+        isDisplayingResult = true;
+        clearTimeout(resetTimer);
 
         const greenBg = "#d4edda";
         const greenText = "#155724";
-        // 1. Update Status Box
+
         statusBox.innerText = "Access Granted";
         statusBox.style.background = greenBg;
         statusBox.style.color = greenText;
 
-        // 2. Update Face Guide (Green)
         guideRing.style.borderColor = "#28a745";
         guideRing.style.boxShadow = "0 0 20px rgba(40, 167, 69, 0.7)";
 
-        // 3. Show Success Card
         resultCard.style.display = "block";
-        resultCard.style.background = greenBg;       // Matches status box perfectly
-        resultCard.style.color = greenText;            // Matches status box text perfectly
+        resultCard.style.background = greenBg;
+        resultCard.style.color = greenText;
         resultCard.style.borderColor = "#c3e6cb";
 
         studentNameBox.innerText = name; 
-        checkinTimeBox.innerText = message;
-        checkinTimeBox.innerText = "Checked in at: " + new Date().toLocaleTimeString();
+        checkinTimeBox.innerText = message || ("Checked in at: " + new Date().toLocaleTimeString());
 
-        // 4. Reset UI after 4 seconds to scan next student
-        setTimeout(resetUI, 4000);
+        // Hold message cleanly on screen for 4 seconds before resuming scanning
+        resetTimer = setTimeout(resetUI, 4000);
     }
 
-    // NEW FUNCTION: Handles "Already In" or "Attendance Complete"
     function handleInfo(name, message) {
+        // Lock the screen
+        isDisplayingResult = true;
+        clearTimeout(resetTimer);
 
         const yellowBg = "#fff3cd";
         const yellowText = "#856404";
 
-        // 1. Update Status Box (Yellow/Orange)
         statusBox.innerText = "Notice"; 
         statusBox.style.background = yellowBg;
         statusBox.style.color = yellowText;
 
-        // 2. Update Face Guide (Orange/Yellow)
         guideRing.style.borderColor = "#ffc107";
         guideRing.style.boxShadow = "0 0 20px rgba(255, 193, 7, 0.7)";
 
-        // 3. Show Card with the Warning Message
-       resultCard.style.display = "block";
-        resultCard.style.background = yellowBg;       // Matches status box perfectly
-        resultCard.style.color = yellowText;            // Matches status box text perfectly
+        resultCard.style.display = "block";
+        resultCard.style.background = yellowBg;
+        resultCard.style.color = yellowText;
         resultCard.style.borderColor = "#ffeeba";
         
         studentNameBox.innerText = name;
-        checkinTimeBox.innerText = message; // Displays: "Already In. Checkout in X mins."
+        checkinTimeBox.innerText = message; 
 
-        // 4. Reset UI
-        setTimeout(resetUI, 4000);
+        // Hold notice on screen for 4 seconds
+        resetTimer = setTimeout(resetUI, 4000);
     }
 
     function handleFailure() {
-        // 1. Update Status Box
+        // Lock the screen briefly so "No Match Found" stays readable
+        isDisplayingResult = true;
+        clearTimeout(resetTimer);
+
         statusBox.innerText = "Scanning... No Match Found";
-        statusBox.style.background = "#f8d7da"; // Soft red
+        statusBox.style.background = "#f8d7da";
         statusBox.style.color = "#721c24";
 
         guideRing.style.borderColor = "#dc3545";
         guideRing.style.boxShadow = "0 0 20px rgba(220, 53, 69, 0.5)";
 
         resultCard.style.display = "none";
-        setTimeout(resetUI, 3000);
+        
+        // Hold failure warning for 2.5 seconds before attempting next face
+        resetTimer = setTimeout(resetUI, 2500);
     }
 
     function resetUI() {
-        if (isProcessing) return; // Don't reset if a scan is active
         resultCard.style.display = "none";
         statusBox.innerText = "Scanning... Place face in guide.";
         statusBox.style.background = "#eee";
         statusBox.style.color = "#555";
         guideRing.style.borderColor = "#00c6ff";
         guideRing.style.boxShadow = "0 0 20px rgba(0, 198, 255, 0.5)";
+        
+        // UNLOCK: Now the camera is allowed to scan faces again!
+        isDisplayingResult = false; 
     }
-
 </script>
 
 </body>
