@@ -24,6 +24,41 @@ if (isset($_GET['trxref'])){?>
 		<script src="assets/js/respond.min.js"></script>
 	<![endif]-->
 </head>
+<style>
+.btn-active-subscription {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: linear-gradient(135deg, #2ecc71, #27ae60);
+    color: #ffffff;
+    padding: 14px 28px;
+    font-size: 15px;
+    font-weight: 700;
+    text-transform: uppercase;
+    text-decoration: none;
+    border-radius: 50px; /* Gives it a nice pill shape */
+    box-shadow: 0 4px 15px rgba(46, 204, 113, 0.4);
+    transition: all 0.3s ease;
+    border: none;
+    cursor: pointer;
+}
+
+/* Hover Effect: Lifts the button slightly and increases the shadow */
+.btn-active-subscription:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(46, 204, 113, 0.6);
+    color: #ffffff;
+    text-decoration: none;
+}
+
+.btn-active-subscription i {
+    font-size: 18px;
+}
+
+.btn-active-subscription a {
+    color: #fff;
+}
+</style>
 
 <body>
     <div class="main-wrapper error-wrapper">
@@ -69,7 +104,7 @@ if (isset($_GET['trxref'])){?>
       $alert = $_SESSION['alert'];             
         echo '<h3><i class="fa fa-success"></i> Mail sent successfully! Set up your Admin Profile... </h3>
         <p><small><a href="download_transaction.php">CLICK HERE</a></small> To Download Transaction.</p>
-                      <small><a href="../login">Return to login</a></small>';
+                      <small class="btn-active-subscription" ><a href="../login">Return to login</a></small>';
             
                     exit;
                                               
@@ -115,15 +150,15 @@ if (isset($_GET['trxref'])){?>
                     $update_acct = base64_decode($_GET['trxref']);    
                         if($update_acct == 'UPDATED ACCOUNT'){
                          echo '<h3><i class="fa fa-success"></i> Update Subscription...</h3>
-                      <small><a href="upgrade_sub?mx=' . $customer_email . '">Update</a></small>';
-                        echo $subcriber_plan;
+                      <small class="btn-active-subscription"><a href="upgrade_sub?mx=' . $customer_email . '">Update '.$subcriber_plan.'</a>                        
+                        </small>';
                         exit;
                         }
                     // 👉 CUSTOMER EXISTS: Run your update subscription method
                     $customer->subcription($subcriber_id, $access_code, $reference, $amount, $subcriber_plan, $currentTimeStamp, $sub_plan); 
                     echo '<h3><i class="fa fa-success"></i> Your Subscription Has Been Updated!</h3>
                       <p><small><a href="download_transaction.php">CLICK HERE</a></small> To Download Transaction.</p>
-                      <small><a href="../login">Return to login</a></small>';
+                      <small class="btn-active-subscription"><a href="../login">Return to login</a></small>';
 
                 
                 } else {
@@ -131,7 +166,7 @@ if (isset($_GET['trxref'])){?>
        
 //                        $customer->addCustomer($customerData); 
                       echo '<h3><i class="fa fa-success"></i> Create Customer Profile...</h3>
-                      <small><a href="../setup.php?trxref=' . $reference . '&trxacc=' . $access_code . '&cid=' . $subcriber_id . '&amt=' . $amount . '&pln=' . $subcriber_plan . '">Now Setup Admin Account...</a></small>';
+                      <small class="btn-active-subscription"><a href="../setup.php?trxref=' . $reference . '&trxacc=' . $access_code . '&cid=' . $subcriber_id . '&amt=' . $amount . '&pln=' . $subcriber_plan . '">Now Setup Admin Account...</a></small>';
                     exit;
                     }        
            
@@ -191,15 +226,15 @@ if (isset($_GET['trxref'])){?>
 
     ?> 
      <h3><i class="fa fa-success"></i> YOU HAVE AN ACTIVE YEARLY SUBSCRIPTION!</h3>
-     <small><a href="index.php">RETURN TO HOME PAGE</a></small>
+     <small class="btn-active-subscription"><a href="index.php">RETURN TO HOME PAGE</a></small>
 <small>| |  <a href="upgrade_sub.php?mx=<?php echo $customer_email; ?>&msg=<?php echo $msg; ?>">UPGRADE SUBSCRIPTION</a></small>    <?php } ?>
     <?php if($msg == 'monthly'){
     $msg = base64_encode('monthly');
 
     ?> 
      <h3><i class="fa fa-success"></i> YOU HAVE AN ACTIVE MONTHLY SUBSCRIPTION!</h3>
-          <small><a href="index.php">RETURN TO HOME PAGE</a></small>
-     <small>| |  <a href="upgrade_sub.php?mx=<?php echo $customer_email; ?>&msg=<?php echo $msg; ?>">UPGRADE SUBSCRIPTION</a></small> 
+          <small class="btn-active-subscription"><a href="index.php">RETURN TO HOME PAGE</a></small>
+     <small class="btn-active-subscription">| |  <a href="upgrade_sub.php?mx=<?php echo $customer_email; ?>&msg=<?php echo $msg; ?>">UPGRADE SUBSCRIPTION</a></small> 
 
     <?php } ?>   
      
