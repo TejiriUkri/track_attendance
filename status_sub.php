@@ -81,7 +81,7 @@
             <p><small class="text">NO ACTIVE <?php 
                 $pid = base64_decode($_GET['pid']);
                 echo strtoupper($pid); ?> SUBSCRIPTION.</small></p>
-            <small><a href="../landing-page/">RETURN TO HOME PAGE</a></small>
+            <small><a href="../track_attendance/buy/">RETURN TO HOME PAGE</a></small>
         </div>
     </div>
     <script src="assets/js/jquery-3.2.1.min.js"></script>
