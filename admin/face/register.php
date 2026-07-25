@@ -221,14 +221,97 @@ if (isset($_POST['register_webcam'])){
         .btn-capture { background: #007bff; color: white; width: 90%; margin-top: 5px; transition: background 0.2s; }
         .btn-capture:hover { background: #0056b3; }
         .btn-capture:disabled { background: #6c757d; cursor: not-allowed; }
+        /* --- Warning Alert Styling --- */
+.registration-warning {
+    background-color: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeeba;
+    border-left: 5px solid #ffc107;
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 0 auto 25px auto;
+    max-width: 500px; /* Matches enlarged camera width */
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
+    font-size: 14px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.registration-warning i {
+    font-size: 22px;
+    margin-top: 2px;
+    color: #ffc107;
+}
+
+.registration-warning ul {
+    margin: 8px 0 0 0;
+    padding-left: 20px;
+}
+
+.registration-warning li {
+    margin-bottom: 4px;
+}
+
+/* --- Enlarged Camera Container --- */
+.camera-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 800px;  /* Increased from standard 640px to 800px */
+    height: 400px;     /* Increased height */
+    margin: 0 auto;
+    border-radius: 16px;
+    overflow: hidden;
+    background-color: #000;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+/* --- Enlarged Webcam Stream --- */
+#webcam {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1); /* Mirror view for intuitive positioning */
+}
+
+/* --- Enlarged Face Guide Overlay Ring --- */
+#registration-guide {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 250px;       /* Enlarged ring width */
+    height: 320px;      /* Enlarged oval height */
+    border: 3px dashed #00c6ff;
+    border-radius: 50%;  /* Oval shape for face fitting */
+    box-shadow: 0 0 20px rgba(0, 198, 255, 0.5);
+    pointer-events: none; /* Allows clicks to pass through */
+    transition: all 0.3s ease;
+}
     </style>
 </head>
 <body>
 
 <button onclick="history.back()" style="position: fixed; top: 15px; left: 15px; z-index: 1000; background:#333; color:white;">Return</button>
 
+
+
 <div class="container">
-    <h2 style="color: #333; margin-top: 5px;">Staff Registration</h2>
+<div class="registration-warning">
+    <i class="fa fa-exclamation-triangle"></i>
+    <div class="warning-text">
+        <strong>Important Requirements for Face Registration:</strong>
+        <ul>
+            <li>Stand in front of a <strong>plain background</strong> (a clear wall with no posters or clutter).</li>
+            <li>Ensure <strong>good lighting</strong>—avoid bright backlights or dark shadows.</li>
+            <li>Keep your face clear of <strong>glasses, hats, face masks, or hands</strong>.</li>
+            <li>Make sure <strong>only one person</strong> is visible in the camera frame.</li>
+        </ul>
+    </div>
+</div>  
+
+
+<h2 style="color: #333; margin-top: 5px;">Staff Registration</h2>
     
     <input type="text" id="user_identifier" placeholder="Enter Email or Staff ID" required >
     
@@ -250,11 +333,12 @@ if (isset($_POST['register_webcam'])){
     </div>
     
     <button id="start-btn" class="btn-capture" onclick="startGuidedRegistration()">Start Guided Capture</button>
+ 
     
     <canvas id="photo-canvas" width="400" height="300" style="display:none;"></canvas>
-</div>
 
-<script>
+</div>
+  <script>
     const video = document.getElementById('webcam');
     const canvas = document.getElementById('photo-canvas');
     const startBtn = document.getElementById('start-btn');
