@@ -111,7 +111,41 @@ $current_plan = $customer ? strtolower($customer['sub_plan']) : 'basic';
         .btn:hover { background-color: #8b93db; }
         .btn:disabled { background-color: #cbd5e1; color: #94a3b8; cursor: not-allowed; }
         .current-plan-text { text-align: center; font-weight: bold; color: #22c55e; padding: 12px; background: #dcfce7; border-radius: 8px; }
-    </style>
+   
+   .btn-active-subscription {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: linear-gradient(135deg, #2ecc71, #27ae60);
+    color: #ffffff;
+    padding: 14px 28px;
+    font-size: 15px;
+    font-weight: 700;
+    text-transform: uppercase;
+    text-decoration: none;
+    border-radius: 50px; /* Gives it a nice pill shape */
+    box-shadow: 0 4px 15px rgba(46, 204, 113, 0.4);
+    transition: all 0.3s ease;
+    border: none;
+    cursor: pointer;
+}
+
+/* Hover Effect: Lifts the button slightly and increases the shadow */
+.btn-active-subscription:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(46, 204, 113, 0.6);
+    color: #ffffff;
+    text-decoration: none;
+}
+
+.btn-active-subscription i {
+    font-size: 18px;
+}
+
+.btn-active-subscription a {
+    color: #fff;
+}
+   </style>
 </head>
 <body>
 
@@ -150,7 +184,7 @@ $current_plan = $customer ? strtolower($customer['sub_plan']) : 'basic';
         </div>
     </div>
 
-    <p style="margin-top: 30px;"><a href="index.php" style="color: #64748b; text-decoration: none;">← Return to Admin Dashboard</a></p>
+    <p style="margin-top: 30px;"><a href="index.php" class="btn-active-subscription" style="color: #fff; text-decoration: none;">← Return to Admin Dashboard</a></p>
 
 <script>
 function payWithPaystack() {
