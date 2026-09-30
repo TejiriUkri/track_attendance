@@ -29,11 +29,9 @@ def get_network_or_local_time():
     Falls back gracefully to the local system time if offline.
     """
     try:
-        # Using a reliable, public time API
         url = "http://worldtimeapi.org/api/ip"
         with urllib.request.urlopen(url, timeout=3) as response:
             data = json.loads(response.read().decode())
-            # Extract standard ISO timestamp up to seconds characters: YYYY-MM-DDTHH:MM:SS
             dt_str = data['datetime'][:19]
             now = datetime.strptime(dt_str, "%Y-%m-%dT%H:%M:%S")
             print(f"DEBUG: Successfully synchronized time via Network API: {now}")
@@ -97,7 +95,7 @@ def verify():
         if not records:
             return jsonify({"status": "error", "message": "No registered records found for this company view."})
 
-        # Parse DB data into explicit parallel arrays
+        # Parse DB data into parallel arrays
         company_encodings = []
         company_names = []
         company_ids = []
@@ -108,10 +106,8 @@ def verify():
                 continue
                 
             try:
-                # FORMAT 1: Saved as JSON array string
                 if db_string.startswith('['):
                     encoding_math = np.array(json.loads(db_string))
-                # FORMAT 2: Saved as flat raw text/binary
                 else:
                     encoding_bytes = db_string.encode('latin-1')
                     encoding_math = np.frombuffer(encoding_bytes, dtype=np.float64)
@@ -139,7 +135,7 @@ def verify():
             user_id = company_ids[best_match_index]
             print(f"MATCH IDENTIFIED: {name} (Score: {lowest_distance:.4f})")
             
-            # Fetch network time or local clock fallback
+            # Fetch current datetime
             now, today = get_network_or_local_time()
 
             # Fetch Configured Checkout Buffer settings
@@ -147,29 +143,54 @@ def verify():
             settings = cursor.fetchone()
             gap_minutes = int(settings['setting_value']) if settings else 30
 
-            # Audit Check for matching existing daily row entries
-            cursor.execute("SELECT * FROM attendance WHERE userid = %s AND log_date = %s", (user_id, today))
-            attendance_record = cursor.fetchone()
+            # =========================================================
+            # STRATEGY 1: OPEN SESSION LOGIC (Night Shift Compatible)
+            # =========================================================
+            
+            # 1. Fetch user's most recent attendance entry (regardless of date)
+            cursor.execute(
+                "SELECT * FROM attendance WHERE userid = %s ORDER BY id DESC LIMIT 1", 
+                (user_id,)
+            )
+            latest_record = cursor.fetchone()
 
-            if not attendance_record:
-                # Action: Perform Check-In
+            is_currently_in = False
+            time_in_dt = None
+
+            if latest_record and latest_record['status'] == 'IN':
+                # Reconstruct full clock-in datetime from record's date & time
+                clock_in_date = latest_record['log_date']
+                clock_in_time = latest_record['time_clock_in']
+
+                # Handle MySQL timedelta vs time object conversion
+                if isinstance(clock_in_time, timedelta):
+                    clock_in_time = (datetime.min + clock_in_time).time()
+
+                time_in_dt = datetime.combine(clock_in_date, clock_in_time)
+
+                # Safety check: If clock-in was within 24 hours, treat session as active
+                if (now - time_in_dt).total_seconds() <= 86400:
+                    is_currently_in = True
+
+            # 2. Execute Action based on Active Session state
+            if not is_currently_in:
+                # ACTION: Clock IN (New Shift)
                 cursor.execute(
                     "INSERT INTO attendance (userid, log_date, time_clock_in, status) VALUES (%s, %s, %s, 'IN')",
                     (user_id, today, now.strftime('%H:%M:%S'))
                 )
                 message = f"Welcome, {name}! Signed In."
                 status_type = "success"
-            
-            elif attendance_record['status'] == 'IN':
-                # Convert MySQL standard TIME object representation to standard Python datetime
-                time_in = datetime.combine(today, (datetime.min + attendance_record['time_clock_in']).time())
-                allowed_out_time = time_in + timedelta(minutes=gap_minutes)
+
+            else:
+                # ACTION: User is currently IN -> Evaluate Checkout Buffer
+                allowed_out_time = time_in_dt + timedelta(minutes=gap_minutes)
 
                 if now >= allowed_out_time:
-                    # Action: Perform Check-Out
+                    # Perform Check-Out on open session
                     cursor.execute(
                         "UPDATE attendance SET time_clock_out = %s, status = 'OUT' WHERE id = %s",
-                        (now.strftime('%H:%M:%S'), attendance_record['id'])
+                        (now.strftime('%H:%M:%S'), latest_record['id'])
                     )
                     message = f"Goodbye, {name}! Signed Out."
                     status_type = "success"
@@ -177,10 +198,6 @@ def verify():
                     remaining_minutes = int((allowed_out_time - now).total_seconds() / 60)
                     message = f"Already Clocked In. Checkout available in {remaining_minutes} mins."
                     status_type = "info"
-            
-            else:
-                message = "Attendance logs complete for today."
-                status_type = "info"
 
             conn.commit()
             return jsonify({
@@ -247,5 +264,4 @@ def refresh():
 
 
 if __name__ == '__main__':
-    # Running directly with debug=False avoids launching secondary monitoring threads
     app.run(debug=False, host='0.0.0.0', port=5000)
